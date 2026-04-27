@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cyber-Nexus Sorting Visualizer</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=JetBrains+Mono:wght@600&display=swap" rel="stylesheet">
+<style>
+  body {
+    margin: 0;
+    font-family: 'Orbitron', sans-serif;
+    background: #0a0a0c;
+    color: #fff;
+  }
+  h1 {
+    text-align: center;
+    padding: 15px;
+    font-size: 2rem;
+    color: #00f2ff;
+    text-shadow: 0 0 15px #00f2ff, 0 0 25px #ff00ff;
+    background: rgba(20,20,25,0.7);
+    backdrop-filter: blur(25px);
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  #particles-js {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+  }
+
+  /* Integrated HUD Control Panel */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin: 10px;
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(15px);
+    padding: 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    box-shadow: 0 5px 20px rgba(0,255,255,0.2);
+  }
+  .controls label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: #00f2ff;
+    width: 100%;
+    text-align: left;
+  }
+
+  /* Input Box */
+  input#arrayInput {
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid #00f2ff;
+    color: #fff;
+    padding: 5px;
+    font-family: 'Orbitron', sans-serif;
+    transition: border-color 0.3s;
+  }
+  input#arrayInput:focus {
+    outline: none;
+    border-color: #ff00ff;
+    animation: pulseUnderline 1s infinite;
+  }
+  @keyframes pulseUnderline {
+    0% { border-color: #00f2ff; }
+    50% { border-color: #ff00ff; }
+    100% { border-color: #00f2ff; }
+  }
+
+  /* Blade-shaped buttons */
+  .blade-btn {
+    position: relative;
+    padding: 10px 25px;
+    background: rgba(0,0,0,0.5);
+    color: #aaa;
+    font-family: 'Orbitron', sans-serif;
+    border: 2px solid;
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+    cursor: pointer;
+    transition: all 0.25s ease-in-out;
+    overflow: hidden;
+    box-shadow: 0 0 8px rgba(0,255,255,0.3);
+  }
+  .blade-btn.cyan { border-color: #00f2ff; }
+  .blade-btn.magenta { border-color: #ff00ff; }
+
+  .blade-btn:hover {
+    color: #fff;
+    box-shadow: 0 0 20px currentColor, inset 0 0 10px #fff;
+  }
+  .blade-btn:active {
+    transform: scale(0.95);
+    background: #fff;
+    color: #000;
+  }
+
+  /* Dropdown */
+  .blade-select {
+    appearance: none;
+    background: rgba(20,20,25,0.7);
+    backdrop-filter: blur(15px);
+    border: 2px solid #00f2ff;
+    clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%);
+    color: #fff;
+    padding: 8px 20px;
+    font-family: 'Orbitron', sans-serif;
+    cursor: pointer;
+  }
+
+  /* Warp Speed Slider */
+  #speedControl {
+    -webkit-appearance: none;
+    width: 150px;
+    height: 8px;
+    background: linear-gradient(to right, #00f2ff, #ff00ff);
+    border-radius: 8px;
+    outline: none;
+    box-shadow: 0 0 10px #00f2ff;
+  }
+  #speedControl::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #00f2ff;
+    box-shadow: 0 0 10px #00f2ff;
+    cursor: pointer;
+  }
+
+  /* Visualizer */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 10px;
+    height: 80vh;
+    margin: 10px;
+  }
+  #visualizer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    overflow: hidden;
+    gap: 5px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 12px;
+    padding: 10px;
+  }
+  .bar {
+    flex-grow: 1;
+    min-width: 4px;
+    position: relative;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.4s cubic-bezier(0.175,0.885,0.32,1.275);
+    box-shadow: inset 0 0 15px rgba(0,242,255,0.2);
+  }
+  .bar::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    padding: 2px;
+    background: linear-gradient(to top, #00f2ff, #ff00ff);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .bar-label {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #FFFFFF;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Swap Interaction */
+  .bar.swapping {
+    background: linear-gradient(to top, #00f2ff, #ff00ff);
+    box-shadow: 0 0 40px #FFFF00;
+  }
+  .bar.comparing::before {
+    background: #fff;
+    box-shadow: 0 0 20px #fff;
+  }
+  .bar.sorted {
+    border: 3px solid #39FF14;
+    box-shadow: 0 0 20px #39FF14;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    backdrop-filter: blur(25px);
+    background: rgba(20,20,25,0.7);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .sidebar h3 {
+    color: #00f2ff;
+    border-bottom: 1px solid rgba(0,255,255,0.2);
+    padding-bottom: 5px;
+    margin-top: 15px;
+  }
+  #liveExplanation {
+    color: #FFAC1C;
+    opacity: 0;
+    transition: opacity 0.5s;
+  }
+  #liveExplanation.show { opacity: 1; }
+  pre {
+    background: rgba(0,0,0,0.6);
+    padding: 10px;
+    border-radius: 8px;
+    overflow-x: auto;
+    color: #fff;
+    line-height: 1.6;
+  }
+  .highlight { background: rgba(57,255,20,0.3); }
+</style>
+</head>
+<body>
+<h1>Sorting Algorithm Visualizer</h1>
+<div id="particles-js"></div>
+
+<div class="controls">
+  <label>SYSTEM_COMMANDS</label>
+  <input id="arrayInput" placeholder="Enter numbers (e.g. 10,5,30)">
+  <button id="generateBtn" class="blade-btn cyan">🚀 Launch</button>
+  <button id="randomBtn" class="blade-btn magenta">🎲 Randomize</button>
+
+  <div class="dropdown-container">
+    <select id="algoSelect" class="blade-select">
+      <option value="bubble">Bubble Sort</option>
+      <option value="selection">Selection Sort</option>
+      <option value="insertion">Insertion Sort</option>
+    </select>
+  </div>
+
+  <label>TEMPORAL_SPEED</label>
+  <input type="range" id="speedControl" min="1" max="100" step="1" value="50">
+
+  <button id="autoPlay" class="blade-btn cyan">🛰 Autopilot</button>
+  <button id="soundToggle" class="blade-btn magenta">🔊 Sound</button>
+</div>
+
+<div class="main-grid">
+  <div id="visualizer"></div>
+  <div class="sidebar">
+    <h3>Algorithm Info</h3>
+    <div id="algoInfo"></div>
+    <h3>Live Explanation</h3>
+    <p id="liveExplanation">Awaiting launch...</p>
+    <h3>Step Counter</h3>
+    <p id="stepCounter">0 operations</p>
+    <h3>Pseudo-code</h3>
+    <pre id="pseudoCode"></pre>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+<script>
+particlesJS("particles-js", {
+  particles: { number: { value: 80 }, color: { value: "#00f2ff" },
+    shape: { type: "circle" }, opacity: { value: 0.5 },
+    size: { value: 3 }, line_linked: { enable: true, color: "#ff00ff" },
+    move: { enable: true, speed: 2 } }
+});
+
+let steps=[], currentStep=0, autoPlayInterval=null, operations=0, soundOn=false;
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+
+document.getElementById("generateBtn").addEventListener("click",()=>{
+  const input=document.getElementById("arrayInput").value;
+  let arr=input?input.split(",").map(Number):[];
+  if(arr.length===0) return;
+  runAlgo(arr);
+});
+document.getElementById("randomBtn").addEventListener("click",()=>{
+  let arr=Array.from({length:Math.floor(Math.random()*11)+10},()=>Math.floor(Math.random()*100)+1);
+  runAlgo(arr);
+});
+document.getElementById("autoPlay").addEventListener("click",toggleAutoPlay);
+document.getElementById("soundToggle").addEventListener("click",()=>soundOn=!soundOn);
+
+function runAlgo(arr){
+  const algo=document.getElementById("algoSelect").value;
+  steps=[]; currentStep=0; operations=0;
+  if(algo==="bubble") bubbleSort(arr);
+  if(algo==="selection") selectionSort(arr);
+  if(algo==="insertion") insertionSort(arr);
+  renderStep(0);
+  updateAlgoInfo(algo);
+}
+
+function bubbleSort(arr){
+  let a=[...arr];
+  for(let i=0;i<a.length;i++){
+    for(let j=0;j<a.length-i-1;j++){
+      operations++;
+      steps.push({array:[...a],comparing:[j,j+1],explanation:`Comparing ${a[j]} and ${a[j+1]}`});
+      if(a[j]>a[j+1]){
+        [a[j],a[j+1]]=[a[j+1],a[j]];
+        operations++;
+        steps.push({array:[...a],swapping:[j,j+1],explanation:`Swapping ${a[j]} and ${a[j+1]}`});
+      }
+    }
+    steps.push({array:[...a],sorted:[a.length-i-1],explanation:`Element ${a[a.length-i-1]} is now in final position`});
+  }
+}
+
+function selectionSort(arr){
+  let a=[...arr];
+  for(let i=0;i<a.length;i++){
+    let min=i;
+    for(let j=i+1;j<a.length;j++){
+      operations++;
+      steps.push({array:[...a],comparing:[min,j],explanation:`Comparing ${a[min]} and ${a[j]}`});
+      if(a[j]<a[min]) min=j;
+    }
+    if(min!==i){
+      [a[i],a[min]]=[a[min],a[i]];
+      operations++;
+      steps.push({array:[...a],swapping:[i,min],explanation:`Swapping ${a[min]} and ${a[i]}`});
+    }
+    steps.push({array:[...a],sorted:[i],explanation:`Element ${a[i]} is in final position`});
+  }
+}
+
+function insertionSort(arr){
+  let a=[...arr];
+  for(let i=1;i<a.length;i++){
+    let key=a[i]; let j=i-1;
+    while(j>=0 && a[j]>key){
+      operations++;
+      steps.push({array:[...a],comparing:[j,j+1],explanation:`Comparing ${a[j]} and ${key}`});
+      a[j+1]=a[j];
+      operations++;
+      steps.push({array:[...a],swapping:[j,j+1],explanation:`Shifting ${a[j]} right`});
+      j--;
+    }
+    a[j+1]=key;
+    steps.push({array:[...a],sorted:[i],explanation:`Inserted ${key} at position ${j+1}`});
+  }
+}
+
+function renderStep(stepIndex){
+  if(stepIndex<0||stepIndex>=steps.length) return;
+  currentStep=stepIndex;
+  const step=steps[stepIndex];
+  const visualizer=document.getElementById("visualizer");
+  visualizer.innerHTML="";
+  const maxVal=Math.max(...step.array);
+
+  step.array.forEach((val,idx)=>{
+    const bar=document.createElement("div");
+    bar.className="bar";
+    bar.style.height=`${(val/maxVal)*100}%`;
+
+    const label=document.createElement("div");
+    label.className="bar-label";
+    label.textContent=val;
+    if((val/maxVal)*100 < 10){ label.classList.add("above"); }
+    bar.appendChild(label);
+
+    if(step.comparing && step.comparing.includes(idx)) bar.classList.add("comparing");
+    if(step.swapping && step.swapping.includes(idx)){
+      bar.classList.add("swapping");
+      if(soundOn) playSound(val*20);
+    }
+    if(step.sorted && step.sorted.includes(idx)) bar.classList.add("sorted");
+    visualizer.appendChild(bar);
+  });
+
+  const explanation=document.getElementById("liveExplanation");
+  explanation.textContent=step.explanation||"Processing...";
+  explanation.style.color = step.swapping ? "#FFAC1C" : "#ddd";
+  explanation.classList.remove("show");
+  setTimeout(()=>explanation.classList.add("show"),50);
+
+  document.getElementById("stepCounter").textContent=`${operations} operations`;
+
+  const pseudo=document.getElementById("pseudoCode");
+  let codeLines=getPseudoCode(document.getElementById("algoSelect").value).split("\n");
+  pseudo.innerHTML=codeLines.map(line=>{
+    if(step.comparing && line.includes("compare")) return `<span class="highlight">${line}</span>`;
+    if(step.swapping && line.includes("swap")) return `<span class="highlight">${line}</span>`;
+    if(step.sorted && line.includes("final")) return `<span class="highlight">${line}</span>`;
+    return line;
+  }).join("\n");
+}
+
+function toggleAutoPlay(){
+  const btn=document.getElementById("autoPlay");
+  if(autoPlayInterval){
+    clearInterval(autoPlayInterval);
+    autoPlayInterval=null;
+    btn.classList.remove("active");
+    return;
+  }
+  btn.classList.add("active");
+  const slider=document.getElementById("speedControl");
+  autoPlayInterval=setInterval(()=>{
+    if(currentStep<steps.length-1){
+      renderStep(++currentStep);
+    } else {
+      clearInterval(autoPlayInterval);
+      autoPlayInterval=null;
+      btn.classList.remove("active");
+    }
+  }, mapSpeed(slider.value));
+}
+
+function mapSpeed(val){
+  const minDelay=5, maxDelay=2000;
+  return maxDelay - ((val/100)*(maxDelay-minDelay));
+}
+
+function playSound(freq){
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.type="sine";
+  osc.frequency.value=freq;
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start();
+  osc.stop(ctx.currentTime+0.1);
+}
+
+function updateAlgoInfo(algo){
+  const info={
+    bubble:{
+      def:"Bubble Sort repeatedly compares adjacent elements and swaps them if out of order.",
+      comp:"Best: O(n), Average: O(n²), Worst: O(n²)",
+      space:"O(1)"
+    },
+    selection:{
+      def:"Selection Sort repeatedly selects the minimum element and places it at the start.",
+      comp:"Best: O(n²), Average: O(n²), Worst: O(n²)",
+      space:"O(1)"
+    },
+    insertion:{
+      def:"Insertion Sort builds the sorted array one item at a time by inserting elements.",
+      comp:"Best: O(n), Average: O(n²), Worst: O(n²)",
+      space:"O(1)"
+    }
+  };
+  document.getElementById("algoInfo").innerHTML=
+    `<p><strong>Definition:</strong> ${info[algo].def}</p>
+     <p><strong>Time Complexity:</strong> ${info[algo].comp}</p>
+     <p><strong>Space Complexity:</strong> ${info[algo].space}</p>`;
+  document.getElementById("pseudoCode").textContent=getPseudoCode(algo);
+}
+
+function getPseudoCode(algo){
+  if(algo==="bubble") return `for i in 0..n-1
+  for j in 0..n-i-1
+    compare a[j], a[j+1]
+    if a[j] > a[j+1]
+      swap a[j], a[j+1]
+  mark final position`;
+  if(algo==="selection") return `for i in 0..n-1
+  min = i
+  for j in i+1..n
+    compare a[min], a[j]
+    if a[j] < a[min]
+      min = j
+  swap a[i], a[min]
+  mark final position`;
+  if(algo==="insertion") return `for i in 1..n-1
+  key = a[i]
+  j = i-1
+  while j>=0 and a[j]>key
+    compare a[j], key
+    shift a[j] right
+    j--
+  insert key at j+1
+  mark final position`;
+}
+</script>
+</body>
+</html>
